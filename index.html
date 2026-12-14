@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>$STOCKING — Memes with a mission</title>
+    <meta name="description" content="Walk up to the cabin. $STOCKING’s creator says 100% of creator fees will go to The Salvation Army via donate.gg. An independent community project." />
+    <meta name="theme-color" content="#07111f" />
+    <meta property="og:title" content="$STOCKING — Memes with a mission" />
+    <meta property="og:description" content="Turning creator fees into Christmas magic. Step inside the cabin." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Cpath d='M22 10h18v24c8 3 14 6 14 13 0 6-5 9-11 9H26c-8 0-12-7-9-14z' fill='%23a3181a'/%3E%3Crect x='19' y='8' width='24' height='11' rx='5' fill='%23f6efe2'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body data-scene="ext">
+    <canvas id="scene" aria-label="A snowy clearing with a log cabin. Use the trail at the bottom of the page to visit each stop."></canvas>
+    <div id="veil"></div>
+    <div id="grain"></div>
+
+    <div id="loader"><span>Lighting the fire</span></div>
+
+    <section id="intro">
+      <p class="kicker">Christmas 2026 · Solana</p>
+      <h1>Memes with <em>a mission.</em></h1>
+      <p class="lede">Turning creator fees into Christmas magic. $STOCKING’s creator says 100% of creator fees will go to The Salvation Army via @donatedotgg.</p>
+      <button id="start" class="btn btn--big">Walk up to the cabin <i>→</i></button>
+      <p class="fine">This is the creator’s stated mission. $STOCKING is an independent community project, not affiliated with The Salvation Army.</p>
+    </section>
+
+    <header id="hud">
+      <a class="brand" href="./" aria-label="$STOCKING home"><b>$STOCKING</b><span>memes with a mission</span></a>
+      <nav>
+        <button id="sound" class="chip" aria-label="Toggle sound"><i></i><i></i><i></i><i></i><span>Sound</span></button>
+        <a class="chip" href="https://x.com/StockingCharity" target="_blank" rel="noopener">Follow on X</a>
+        <button id="buy" class="chip chip--solid">Buy $STOCKING</button>
+      </nav>
+    </header>
+
+    <div id="pins"></div>
+
+    <button id="back" class="chip" hidden><i>←</i> Look around</button>
+
+    <aside id="panel" aria-hidden="true">
+      <div class="twine"></div>
+      <div class="tag">
+        <button id="panel-close" aria-label="Close">×</button>
+        <div id="panel-body"></div>
+      </div>
+    </aside>
+
+    <footer id="dock">
+      <button id="scene-btn" class="chip"></button>
+      <div class="trail">
+        <button id="prev" aria-label="Previous stop">‹</button>
+        <div class="trail__mid">
+          <div id="ticks"></div>
+          <p><span id="dock-num"></span><b id="dock-title"></b></p>
+        </div>
+        <button id="next" aria-label="Next stop">›</button>
+      </div>
+      <p id="hint">Scroll, or click anything with a marker</p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
