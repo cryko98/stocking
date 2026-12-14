@@ -58,6 +58,8 @@ const rig = {
 };
 const pointer = new THREE.Vector2(), pSmooth = new THREE.Vector2(), ndc = new THREE.Vector2(-2, -2);
 const view = { x: 0, y: 0, tx: 0, ty: 0 };
+// drag to look around: the camera turns in place, limits keep you inside the scene
+const orbit = { yaw: 0, pitch: 0, ty: 0, tp: 0, drag: null };
 const tmp = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
 function applyCamera(t) {
@@ -70,6 +72,8 @@ function applyCamera(t) {
     .addScaledVector(right, pSmooth.x * amt)
     .addScaledVector(up, pSmooth.y * amt * 0.5 + Math.sin(t * 0.7) * 0.012 * dist * 0.2);
   camera.lookAt(rig.look);
+  orbit.yaw += (orbit.ty - orbit.yaw) * 0.14; orbit.pitch += (orbit.tp - orbit.pitch) * 0.14;
+  camera.rotateOnWorldAxis(up, orbit.yaw); camera.rotateX(orbit.pitch);
   const aspect = innerWidth / innerHeight;
   const fov = Math.min(88, rig.fov * (aspect < 1 ? 1 + (1 - aspect) * 0.95 : 1));
   view.x += (view.tx - view.x) * 0.07; view.y += (view.ty - view.y) * 0.07;
@@ -226,7 +230,7 @@ async function go(id) {
   if (busy || !started || id === current) return;
   const s = STOPS[id];
   busy = true;
-  closePanel(); bubble.classList.remove('is-on');
+  closePanel(); bubble.classList.remove('is-on'); orbit.ty = orbit.tp = 0;
   document.body.classList.add('is-moving');
   $('#hint').classList.add('is-gone');
   if (s.scene !== active) await (s.scene === 'int' ? enterCabin() : leaveCabin());
@@ -264,7 +268,24 @@ function pick() {
   return best;
 }
 let downAt = null;
-canvas.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+canvas.addEventListener('pointerdown', (e) => {
+  downAt = [e.clientX, e.clientY];
+  if (!started || busy) return;
+  orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.ty, pitch: orbit.tp };
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ }
+});
+canvas.addEventListener('pointermove', (e) => {
+  const d = orbit.drag; if (!d) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (Math.hypot(dx, dy) < 6 && !d.on) return;
+  d.on = true; document.body.classList.add('is-dragging'); $('#hint').classList.add('is-gone');
+  const k = 1.7 / Math.max(innerWidth, 520);
+  const maxYaw = !STOPS[current].overview ? 0.6 : active === 'int' ? 0.85 : 1.15;
+  orbit.ty = THREE.MathUtils.clamp(d.yaw + dx * k, -maxYaw, maxYaw);
+  orbit.tp = THREE.MathUtils.clamp(d.pitch + dy * k, -0.22, 0.3);
+});
+const endDrag = () => { orbit.drag = null; document.body.classList.remove('is-dragging'); };
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
 canvas.addEventListener('pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8 || busy || !started) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -286,6 +307,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1));
+  if (orbit.drag?.on) { pointer.set(0, 0); ndc.set(-2, -2); return; }
   if (e.target === canvas) ndc.set(pointer.x + (view.x / innerWidth) * 2, pointer.y - (view.y / innerHeight) * 2); else ndc.set(-2, -2);
 });
 
@@ -303,14 +325,6 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1);
   else if (e.key === 'Escape' && !STOPS[current].overview) go(active === 'ext' ? 'outside' : 'hearth');
 });
-let touchY = null;
-canvas.addEventListener('touchstart', (e) => (touchY = e.touches[0].clientY), { passive: true });
-canvas.addEventListener('touchend', (e) => {
-  if (touchY === null) return;
-  const dy = e.changedTouches[0].clientY - touchY; touchY = null;
-  if (Math.abs(dy) > 70) step(dy < 0 ? 1 : -1);
-}, { passive: true });
-
 /* ---------------- boot ---------------- */
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -390,6 +404,6 @@ async function boot() {
   $('#back').onclick = () => go(active === 'ext' ? 'outside' : 'hearth');
   $('#panel-close').onclick = () => go(active === 'ext' ? 'outside' : 'hearth');
   $('#buy').onclick = () => go('stocking');
-  if (import.meta.env.DEV) window.__app = { go, rig, STOPS, ext, int, ctx, get state() { return { current, active, busy, started }; } };
+  if (import.meta.env.DEV) window.__app = { frame() { composer.render(); return canvas; }, go, rig, STOPS, ext, int, ctx, get state() { return { current, active, busy, started }; } };
 }
 boot();

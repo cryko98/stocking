@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a little gift peeking out of the top -->
+  <rect x="27" y="3" width="13" height="12" rx="1.5" fill="#1f7a45" transform="rotate(10 33 9)"/>
+  <rect x="32" y="3" width="3" height="12" fill="#f3d27a" transform="rotate(10 33 9)"/>
+  <!-- stocking -->
+  <path d="M19 14h24v21c0 2 1 3 3 4l7 3c6 3 8 8 6 13-2 4-6 6-11 6H29c-9 0-14-7-12-15z" fill="#c1201f"/>
+  <path d="M19 14h24v21c0 2 1 3 3 4l7 3c6 3 8 8 6 13-2 4-6 6-11 6H29c-9 0-14-7-12-15z" fill="none" stroke="#7d0f10" stroke-width="2" stroke-linejoin="round"/>
+  <!-- knit pattern -->
+  <path d="M21 29l4-4 4 4 4-4 4 4 4-4 2 2" fill="none" stroke="#fbf3e4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19.5 39h23.5" stroke="#fbf3e4" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="27" cy="48" r="2" fill="#fbf3e4"/><circle cx="36" cy="50" r="2" fill="#fbf3e4"/><circle cx="46" cy="50" r="2" fill="#fbf3e4"/>
+  <!-- toe + heel -->
+  <path d="M52 44c5 3 7 7 5 11-1 3-4 5-7 6 2-5 3-11 2-17z" fill="#fbf3e4"/>
+  <!-- fluffy cuff -->
+  <rect x="14" y="10" width="34" height="13" rx="6.5" fill="#fbf3e4" stroke="#d9cdb6" stroke-width="1.5"/>
+</svg>

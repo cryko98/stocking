@@ -293,3 +293,7 @@ a { color: inherit; }
   .g-levels { order: 3; width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; } .g-levels span, .g-levels em { display: none; }
   .g-tools button { padding: 0 9px; font-size: 0; gap: 0; } .g-ink { min-width: 80px; } .g-score span, .g-score small { display: none; }
 }
+
+#scene { cursor: grab; }
+.is-dragging #scene { cursor: grabbing !important; }
+.is-dragging .pin { transition: none; }
