@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rng, fbm, smooth, canvasTex, woodTex, labelTex, shadow, Sparks } from '../util.js';
 import { pineGeometry, pineMaterial, bulbString, makeGift, RoundedBoxGeometry } from './props.js';
 import { STEPS } from '../content.js';
+import { decorateExterior } from './details.js';
 
 export const MOON_DIR = new THREE.Vector3(-0.42, 0.4, -0.82).normalize();
 
@@ -57,6 +58,16 @@ function makeSky() {
         float mask = smoothstep(0.03,.22,h) * smoothstep(.95,.35,h) * smoothstep(.5,-.6,d.z);
         vec3 ac = mix(vec3(.1,1.,.55), vec3(.55,.25,.95), smoothstep(.15,.75,h));
         col += ac * au * mask * .42;
+        // a shooting star every so often
+        float slot = floor(uTime / 9.); float pr = fract(uTime / 9.) * 6.;
+        if (pr < 1.) {
+          vec3 sa = normalize(vec3(hash(vec2(slot, 1.)) * 1.6 - .8, .45 + hash(vec2(slot, 2.)) * .35, -.8));
+          vec3 sb = normalize(vec3(hash(vec2(slot, 3.)) - .5, -.35, hash(vec2(slot, 4.)) * .4 - .2));
+          vec3 hd = normalize(sa + sb * pr * .45);
+          vec3 pa = d - hd; float along = clamp(dot(pa, -sb) / .16, 0., 1.);
+          float dist = length(pa + sb * along * .16);
+          col += vec3(1., .95, .8) * smoothstep(.006, .0, dist) * (1. - along) * sin(pr * 3.14159) * 2.5;
+        }
         // moon
         float md = dot(d, normalize(uMoon));
         col += vec3(1.,.97,.88) * smoothstep(.99935,.9995,md) * 3.;
@@ -83,22 +94,22 @@ export function makeSnow(count = 7000, box = new THREE.Vector3(46, 26, 46)) {
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: false,
-    uniforms: { uTime: { value: 0 }, uBox: { value: box }, uCam: { value: new THREE.Vector3() }, uScale: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uBox: { value: box }, uCam: { value: new THREE.Vector3() }, uScale: { value: 1 }, uSpeed: { value: 1 } },
     vertexShader: /* glsl */ `
-      attribute float aSeed; uniform float uTime; uniform vec3 uBox; uniform vec3 uCam; uniform float uScale;
+      attribute float aSeed; uniform float uTime; uniform vec3 uBox; uniform vec3 uCam; uniform float uScale; uniform float uSpeed;
       varying float vA;
       void main(){
         vec3 p = position;
         float sp = 1.1 + aSeed * 1.5;
-        p.y -= uTime * sp;
-        p.x += sin(uTime*.6 + aSeed*40.) * .5 + uTime * .55;
-        p.z += cos(uTime*.45 + aSeed*23.) * .5;
+        p.y -= uTime * sp * uSpeed;
+        p.x += (sin(uTime*.6 + aSeed*40.) * .5 + uTime * .55) * uSpeed;
+        p.z += cos(uTime*.45 + aSeed*23.) * .5 * uSpeed;
         p = mod(p - uCam + uBox*.5, uBox) - uBox*.5 + uCam;
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         float size = mix(1.2, 3.6, aSeed*aSeed);
         gl_PointSize = size * uScale * 16. / max(-mv.z, .5);
-        vA = smoothstep(26., 12., -mv.z) * (.45 + .55*aSeed);
+        vA = smoothstep(26., 12., -mv.z) * (.45 + .55*aSeed) * smoothstep(.0, .25, -mv.z);
       }`,
     fragmentShader: /* glsl */ `
       varying float vA;
@@ -549,7 +560,7 @@ export function buildExterior() {
   sleigh.rotation.y = 0.54;
   scene.add(sleigh);
   const sleighLight = new THREE.PointLight(0xffc27a, 6, 7, 1.8);
-  sleighLight.position.set(-7.4, 2.2, 4.6);
+  sleighLight.position.set(-6.2, 1.7, 6.4); sleighLight.intensity = 9;
   scene.add(sleighLight);
 
   const snowman = buildSnowman();
@@ -609,6 +620,8 @@ export function buildExterior() {
     },
   };
 
+  const extra = decorateExterior({ scene, cabin, sleigh, tree, sparks, groundH });
+
   // snow
   const snow = makeSnow();
   scene.add(snow);
@@ -620,16 +633,17 @@ export function buildExterior() {
     scene,
     sparks,
     tree: treeApi,
+    eggs: extra.eggs,
     treeMesh: tree,
     doorPivot,
     bloom: { strength: 0.5, radius: 0.7, threshold: 0.9 },
     hotspots: [
       { id: 'signpost', label: 'How it works', objects: [sign], anchor: new THREE.Vector3(-3.5, 3.9, 6.5) },
       { id: 'tree', label: 'Deck the tree', objects: [tree], anchor: new THREE.Vector3(5.5, 4.4, 3.5) },
-      { id: 'sleigh', label: 'Sal’s Sleigh Ride', objects: [sleigh], anchor: new THREE.Vector3(-9, 2.2, 2.5) },
+      { id: 'sleigh', label: 'Sal’s Sleigh Ride', objects: [sleigh, ...extra.sleighObjects], anchor: new THREE.Vector3(-9, 2.2, 2.5) },
       { id: 'door', label: 'Step inside', objects: cabin.userData.doorObjects, anchor: new THREE.Vector3(0, 1.5, -1.1) },
     ],
-    update(t, dt, camera) {
+    update(t, dt, camera, look = 0) {
       sky.material.uniforms.uTime.value = t;
       sky.position.copy(camera.position);
       snow.material.uniforms.uTime.value = t;
@@ -642,6 +656,7 @@ export function buildExterior() {
         l.intensity = l.userData.base * (0.86 + 0.14 * Math.sin(t * 9 + i * 2.1) * Math.sin(t * 5.3 + i));
       });
       for (const u of updaters) u(t, dt);
+      extra.update(t, dt, look);
       sparks.update(dt);
     },
   };

@@ -3,6 +3,7 @@ import { rng, canvasTex, woodTex, labelTex, shadow, Sparks } from '../util.js';
 import { pineGeometry, pineMaterial, bulbString, makeGift, RoundedBoxGeometry } from './props.js';
 import { makeSnow } from './exterior.js';
 import { DONATION } from '../content.js';
+import { decorateInterior } from './details.js';
 
 const RW = 8.4, RD = 6.4, RH = 3.5; // room
 
@@ -421,9 +422,9 @@ export function buildInterior() {
   for (const [w, h, x, y] of [[1.5, 0.11, 0, 0.7], [1.5, 0.11, 0, -0.7], [0.11, 1.5, 0.7, 0], [0.11, 1.5, -0.7, 0], [0.045, 1.3, 0, 0], [1.3, 0.045, 0, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), fMat); b.position.set(x, y, 0.04); win.add(b); }
   const sill = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.06, 0.3), fMat); sill.position.set(0, -0.78, 0.14); win.add(sill);
   const winSnow = makeSnow(500, new THREE.Vector3(3, 3, 1.2));
-  winSnow.material.uniforms.uScale.value = 0.5; winSnow.material.depthTest = true;
+  winSnow.material.uniforms.uScale.value = 0.22; winSnow.material.uniforms.uSpeed.value = 0.22; winSnow.material.uniforms.uBox.value.set(1.3, 1.3, 0.02); winSnow.position.z = 0.0;
   win.add(winSnow);
-  winSnow.visible = false; // drawn into the texture instead on low-end; kept for update hook
+  updaters.push((t) => (winSnow.material.uniforms.uTime.value = t));
   const winLight = new THREE.PointLight(0x6f9cff, 5, 5, 1.8); winLight.position.set(-2.95, 2.0, -RD / 2 + 1.0); scene.add(winLight);
 
   /* ---- armchair + rug ---- */
@@ -443,8 +444,11 @@ export function buildInterior() {
   chair.add(seat, backC);
   for (const s of [-1, 1]) { const arm = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.56, 0.85, 4, 0.1), velvet); arm.position.set(s * 0.5, 0.56, 0); chair.add(arm); }
   const blanket = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.06, 0.7, 2, 0.03), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 1 })); blanket.position.set(0.5, 0.86, 0.05); blanket.rotation.z = -0.05; chair.add(blanket);
-  chair.position.set(-2.5, 0, 0.7); chair.rotation.y = 2.5;
+  chair.position.set(-2.25, 0, -0.35); chair.rotation.y = 2.3;
   shadow(chair); scene.add(chair);
+
+  const extra = decorateInterior({ scene, fp, win, stocking, sparks, RW, RD, RH, MANTEL_TOP });
+  updaters.push(extra.update);
 
   // a soft fill so the dark corners still read
   scene.add(new THREE.HemisphereLight(0xffc89a, 0x2a140a, 0.3));
@@ -454,7 +458,7 @@ export function buildInterior() {
   const wp = (o, v = new THREE.Vector3()) => o.localToWorld(v);
 
   return {
-    scene, sparks, gifts, stockingPivot,
+    scene, sparks, gifts, stockingPivot, eggs: extra.eggs,
     bloom: { strength: 0.36, radius: 0.55, threshold: 0.88 },
     hotspots: [
       { id: 'stocking', label: 'The mission', objects: [stockingPivot], anchor: wp(stockingPivot, new THREE.Vector3(0.15, -0.5, 0.1)) },

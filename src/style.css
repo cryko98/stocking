@@ -230,3 +230,66 @@ a { color: inherit; }
   .pin i::after, #sound.is-on i { animation: none; }
   #panel, #intro { transition-duration: .01s; }
 }
+
+/* ---------- atmosphere ---------- */
+#vignette { position: fixed; inset: 0; pointer-events: none; transition: background 1.2s;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(3,8,20,.55) 100%),
+    radial-gradient(circle at 0 0, rgba(210,230,255,.16), transparent 22%), radial-gradient(circle at 100% 0, rgba(210,230,255,.13), transparent 20%),
+    radial-gradient(circle at 0 100%, rgba(210,230,255,.18), transparent 24%), radial-gradient(circle at 100% 100%, rgba(210,230,255,.16), transparent 22%); }
+[data-scene='int'] #vignette { background: radial-gradient(ellipse at 50% 55%, transparent 48%, rgba(20,6,0,.72) 100%); }
+
+#bubble { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .25s; max-width: 240px;
+  padding: 10px 14px 11px; background: var(--paper); color: var(--ink); font: italic 600 16px/1.25 var(--serif); border-radius: 14px 14px 14px 2px; box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+#bubble.is-on { opacity: 1; }
+
+/* ---------- Sal's Sleigh Ride ---------- */
+#game { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 16px clamp(12px, 2.4vw, 32px) 18px;
+  background: rgba(4,9,20,.86); backdrop-filter: blur(14px); opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+#game.is-open { opacity: 1; visibility: visible; transition: opacity .4s; }
+.g-top { display: flex; align-items: center; gap: 20px; }
+.g-title { display: grid; gap: 6px; margin-right: auto; }
+.g-title .kicker { color: var(--gold); }
+.g-title b { font: 700 clamp(22px, 2.6vw, 34px)/1 var(--serif); letter-spacing: -.02em; }
+.g-levels { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.g-levels button { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: baseline; padding: 7px 11px 8px; border: 1px solid rgba(238,244,255,.25); text-align: left; transition: background .2s, color .2s; }
+.g-levels b { font: 700 15px/1 var(--serif); color: var(--gold); }
+.g-levels span { font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.g-levels em { grid-column: 2; font: 500 9.5px/1.4 var(--mono); font-style: normal; color: var(--gold); min-height: 13px; }
+.g-levels button:hover { background: rgba(238,244,255,.1); }
+.g-levels button.is-on { background: var(--snow); color: var(--night); border-color: var(--snow); }
+.g-levels button.is-on b, .g-levels button.is-on em { color: var(--red); }
+.g-stage { position: relative; display: grid; place-items: center; min-height: 0; }
+.g-stage canvas { display: block; border: 1px solid rgba(238,244,255,.3); box-shadow: 0 30px 70px rgba(0,0,0,.6); touch-action: none; cursor: crosshair; }
+#game[data-mode='ride'] canvas, #game[data-mode='done'] canvas { cursor: default; }
+.g-result { position: absolute; inset: auto; width: min(400px, 88%); padding: 26px 26px 24px; background: var(--paper); color: var(--ink); transform: rotate(-1.2deg); box-shadow: 0 24px 50px rgba(0,0,0,.6); outline: 1.5px dashed rgba(163,24,26,.55); outline-offset: -9px; animation: rise .5s cubic-bezier(.2,.9,.3,1); }
+.g-result[hidden] { display: none; }
+.g-result > * + * { margin-top: 10px; }
+.g-result .kicker { color: var(--red); display: block; }
+.g-result h3 { font: 700 34px/1 var(--serif); letter-spacing: -.02em; color: var(--red); }
+.g-result h3 s { text-decoration: none; opacity: .2; }
+.g-result p { font-size: 15.5px; line-height: 1.45; }
+.g-result .fine { color: var(--ink-soft); opacity: 1; }
+.g-bar { display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); flex-wrap: wrap; }
+.g-tools { display: flex; gap: 6px; }
+.g-tools button { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 1px solid rgba(238,244,255,.25); transition: background .2s, color .2s; }
+.g-tools button:hover { background: rgba(238,244,255,.1); }
+.g-tools button.is-on { background: var(--snow); color: var(--night); border-color: var(--snow); }
+.g-tools i { width: 26px; height: 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.t-snow { background: #f6faff; } .t-candy { background: repeating-linear-gradient(45deg, #d4241b 0 4px, #fff 4px 8px); }
+.t-tinsel { background: repeating-linear-gradient(90deg, #e8b84a 0 3px, transparent 3px 7px); box-shadow: none !important; }
+.t-erase { background: transparent; border: 1.5px dashed currentColor; box-shadow: none !important; }
+.g-ink { display: grid; gap: 6px; flex: 1; min-width: 120px; max-width: 280px; }
+.g-ink span, .g-score span, .g-score small { font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.g-ink div { height: 10px; border: 1px solid rgba(238,244,255,.5); padding: 2px; }
+.g-ink i { display: block; height: 100%; background: var(--snow); transition: width .15s; }
+.g-ink.is-low i { background: var(--red); }
+.g-score { display: flex; align-items: baseline; gap: 10px; }
+.g-score b { font: 700 34px/1 var(--serif); color: var(--gold); min-width: 1.2em; }
+.g-actions { display: flex; gap: 8px; margin-left: auto; }
+#game[data-mode='ride'] .g-tools, #game[data-mode='ride'] [data-undo], #game[data-mode='ride'] [data-clear] { opacity: .35; pointer-events: none; }
+@media (max-width: 900px) {
+  #game { padding: 10px 10px 12px; gap: 8px; }
+  .g-top { flex-wrap: wrap; gap: 8px; } .g-title .kicker { display: none; }
+  .g-levels { order: 3; width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; } .g-levels span, .g-levels em { display: none; }
+  .g-tools button { padding: 0 9px; font-size: 0; gap: 0; } .g-ink { min-width: 80px; } .g-score span, .g-score small { display: none; }
+}

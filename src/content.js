@@ -10,9 +10,10 @@ export const LINKS = {
   donatePage: 'https://www.donate.gg/charities/salvation-army',
   solscan: `https://solscan.io/account/${CREATOR_WALLET}`,
   pump: `https://pump.fun/coin/${CA}`,
-  sleigh: 'https://stocking.help/#sleigh-ride',
-  share:
-    'https://x.com/intent/post?text=Every%20%24STOCKING%20trade%20sends%20creator%20fees%20to%20The%20Salvation%20Army%20via%20%40donatedotgg%20%F0%9F%8E%84%20https%3A%2F%2Fstocking.help',
+  // shares whatever address this site is served from
+  get share() {
+    return 'https://x.com/intent/post?text=' + encodeURIComponent('Every $STOCKING trade sends creator fees to The Salvation Army via @donatedotgg 🎄 ' + location.origin);
+  },
 };
 
 export const DONATION = {

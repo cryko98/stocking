@@ -19,7 +19,8 @@ export function pineGeometry({ height = 5, radius = 1.6, layers = 5, seg = 9, sn
     const k = layers === 1 ? 0 : i / (layers - 1);
     const lr = radius * (1 - k * 0.72);
     const y0 = trunkH * 0.7 + k * (span - lh);
-    const cone = new THREE.ConeGeometry(lr, lh, seg, 1);
+    const cone = new THREE.ConeGeometry(lr, lh, seg + 3, 1);
+    { const p = cone.attributes.position, ph = r() * 6.28; for (let j = 0; j < p.count; j++) { if (p.getY(j) > -lh / 2 + 0.001) continue; const x = p.getX(j), z = p.getZ(j); if (Math.abs(x) + Math.abs(z) < 0.001) continue; const a = Math.atan2(z, x), f = 1 + 0.14 * Math.sin(a * 5 + ph) + 0.08 * Math.sin(a * 9 + ph * 2); p.setXYZ(j, x * f, p.getY(j) - lh * 0.07 * (0.5 + 0.5 * Math.sin(a * 7 + ph)), z * f); } cone.computeVertexNormals(); }
     cone.rotateY(r() * Math.PI);
     cone.translate(0, y0 + lh / 2, 0);
     parts.push(setColor(cone, g1.clone().lerp(g2, r())));

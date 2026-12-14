@@ -55,7 +55,7 @@ export const PANELS = {
     },
   }),
 
-  sleigh: () => ({
+  sleigh: (ctx) => ({
     kicker: 'Draw it. Ride it.',
     title: 'Sal’s Sleigh Ride',
     html: `
@@ -67,7 +67,9 @@ export const PANELS = {
         <li><i style="background:#1f6b46"></i><b>Golden Present</b> worth 5, and a cozy house to reach</li>
       </ul>
       <p class="fine">Five levels. Sal checks every score. Only your best ride on each level counts. Free Ride is for fun and does not count on the leaderboard.</p>
-      ${btn('Play Sal’s Sleigh Ride', LINKS.sleigh)}`,
+      <p class="fine">Your best rides are saved on this device. Click Sal or the reindeer to say hello.</p>
+      <button class="btn btn--big" data-play>Play Sal’s Sleigh Ride <i>→</i></button>`,
+    mount(el) { el.querySelector('[data-play]').onclick = () => ctx.playSleigh(); },
   }),
 
   stocking: (ctx) => ({
@@ -137,7 +139,8 @@ export const PANELS = {
         list.querySelectorAll('button').forEach((b) => (b.onclick = () => ctx.openGift(+b.dataset.i)));
         if (focus !== undefined && focus !== null) {
           const r = ROADMAP[focus];
-          detail.innerHTML = `<span class="status status--${r.status === 'Done' ? 'done' : 'soon'}">${r.status}</span><h3>${r.title}</h3><p>${r.body}</p>${focus === 3 ? btn('Practice on Sal’s Sleigh Ride', LINKS.sleigh, 'btn--small') : ''}`;
+          detail.innerHTML = `<span class="status status--${r.status === 'Done' ? 'done' : 'soon'}">${r.status}</span><h3>${r.title}</h3><p>${r.body}</p>${focus === 3 ? '<button class="btn btn--small" data-practice>Practice on Sal’s Sleigh Ride</button>' : ''}`;
+          const pr = detail.querySelector('[data-practice]'); if (pr) pr.onclick = () => ctx.playSleigh();
         } else if (!n) detail.innerHTML = '<p class="fine">Pick a present to see what’s inside.</p>';
       };
       el.querySelector('[data-rewrap]').onclick = () => { ctx.rewrapGifts(); refresh(null); };

@@ -9,6 +9,7 @@ import { buildExterior } from './world/exterior.js';
 import { buildInterior } from './world/interior.js';
 import { PANELS } from './panels.js';
 import { audio } from './audio.js';
+import { sleighGame } from './game.js';
 
 const $ = (s) => document.querySelector(s);
 const V = (a) => new THREE.Vector3(...a);
@@ -19,7 +20,7 @@ const STOPS = {
   outside: { scene: 'ext', title: 'The clearing', pos: [0.6, 2.7, 17], look: [0, 2.6, -3], fov: 50, overview: true },
   signpost: { scene: 'ext', title: 'How it works', pos: [-1.5, 2.4, 11.3], look: [-3.6, 2.3, 6.5], fov: 42 },
   tree: { scene: 'ext', title: 'Deck the tree', pos: [2.6, 2.6, 12.2], look: [5.6, 3.4, 3.5], fov: 48 },
-  sleigh: { scene: 'ext', title: 'Sal’s Sleigh Ride', pos: [-5.9, 1.9, 7.6], look: [-9, 0.95, 2.5], fov: 46 },
+  sleigh: { scene: 'ext', title: 'Sal’s Sleigh Ride', pos: [-4.3, 2.0, 9.2], look: [-7.7, 1.0, 2.6], fov: 48 },
   door: { scene: 'ext', pos: [0, 1.75, 3.6], look: [0, 1.5, -1.25], fov: 50 },
   hearth: { scene: 'int', title: 'By the fire', pos: [0.15, 1.7, 2.75], look: [0.1, 1.4, -3], fov: 60, overview: true },
   stocking: { scene: 'int', title: 'The mission', pos: [-0.5, 1.2, 0.55], look: [-0.85, 1.0, -2.1], fov: 40 },
@@ -84,6 +85,7 @@ let unmount = null;
 const ctx = {
   tree: null, giftState: [false, false, false, false, false],
   chime: () => audio.chime(),
+  playSleigh() { sleighGame.open(() => {}); },
   saveTree() { localStorage.setItem('stk-tree', JSON.stringify({ list: ext.tree.list, lit: ext.tree.lit })); },
   tugStocking() {
     const p = int.stockingPivot; audio.chime([1046.5, 1318.5, 1568, 2093]);
@@ -224,7 +226,7 @@ async function go(id) {
   if (busy || !started || id === current) return;
   const s = STOPS[id];
   busy = true;
-  closePanel();
+  closePanel(); bubble.classList.remove('is-on');
   document.body.classList.add('is-moving');
   $('#hint').classList.add('is-gone');
   if (s.scene !== active) await (s.scene === 'int' ? enterCabin() : leaveCabin());
@@ -241,6 +243,17 @@ async function go(id) {
 /* ---------------- picking ---------------- */
 const ray = new THREE.Raycaster();
 let hover = null, hoverHit = null;
+function pickEgg() {
+  let best = null;
+  for (const e of world().eggs || []) {
+    if (e.stop && e.stop !== current) continue;
+    const hits = ray.intersectObjects(e.objects, true);
+    if (hits.length && (!best || hits[0].distance < best.dist)) best = { egg: e, dist: hits[0].distance };
+  }
+  return best;
+}
+const bubble = $('#bubble'); let bubbleAt = null, bubbleTimer = 0;
+function say(text, anchor) { bubble.textContent = text; bubbleAt = anchor; bubble.classList.add('is-on'); clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => bubble.classList.remove('is-on'), 3400); }
 function pick() {
   ray.setFromCamera(ndc, camera);
   let best = null;
@@ -257,7 +270,13 @@ canvas.addEventListener('pointerup', (e) => {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   // the view offset shifts the picture, so shift the pick ray with it
   ndc.x += (view.x / innerWidth) * 2; ndc.y -= (view.y / innerHeight) * 2;
-  const p = pick();
+  const p = pick(), eg = pickEgg();
+  if (eg && (!p || eg.dist <= p.hit.distance + 0.02)) {
+    const r = eg.egg.onClick();
+    audio.chime(Array.isArray(r) ? r : r?.notes);
+    if (r?.say) say(r.say, r.anchor);
+    return;
+  }
   if (!p) { if (!STOPS[current].overview && !NO_BACKDROP_EXIT.has(current)) go(active === 'ext' ? 'outside' : 'hearth'); return; }
   const id = p.h.id === 'door' ? 'hearth' : p.h.id;
   if (id !== current) return go(id);
@@ -272,14 +291,14 @@ addEventListener('pointermove', (e) => {
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (e.target.closest?.('#panel') || !started) return;
+  if (e.target.closest?.('#panel') || !started || sleighGame.isOpen) return;
   const now = performance.now();
   if (now < wheelLock || Math.abs(e.deltaY) < 12) return;
   wheelLock = now + 1500;
   step(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 addEventListener('keydown', (e) => {
-  if (!started) return;
+  if (!started || sleighGame.isOpen) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1);
   else if (e.key === 'Escape' && !STOPS[current].overview) go(active === 'ext' ? 'outside' : 'hearth');
@@ -333,17 +352,19 @@ async function boot() {
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    if (sleighGame.isOpen) return;
     updateTweens(dt);
     applyCamera(t);
-    world().update(t, dt, camera);
+    world().update(t, dt, camera, pSmooth.x);
     // hover feedback
     if (started && !busy && ndc.x > -1.5) {
       const p = pick();
       hoverHit = p?.h || null;
-      canvas.style.cursor = hoverHit ? 'pointer' : '';
+      canvas.style.cursor = hoverHit || pickEgg() ? 'pointer' : '';
       if (STOPS[current].overview) hover = hoverHit || (document.querySelector('.pin:hover') ? hover : null);
     }
     updatePins();
+    if (bubbleAt && bubble.classList.contains('is-on')) { tmp.copy(bubbleAt).project(camera); bubble.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px, ${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%, -100%)`; }
     composer.render(dt);
   });
 
